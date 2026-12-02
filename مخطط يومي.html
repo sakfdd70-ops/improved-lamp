@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مخطط يومي</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#16203a;--mute:#6b7690;--line:#dde3ee;--acc:#3b4cca;--acc-ink:#fff;--hi:#d6455d;--mid:#e0932b;--lo:#2f9e7a;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1424;--card:#181f36;--ink:#e8ecf8;--mute:#93a0c0;--line:#2a3354;--acc:#7b8cff;--acc-ink:#0f1424;--hi:#ff7a90;--mid:#f0b050;--lo:#4cc9a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1424;--card:#181f36;--ink:#e8ecf8;--mute:#93a0c0;--line:#2a3354;--acc:#7b8cff;--acc-ink:#0f1424;--hi:#ff7a90;--mid:#f0b050;--lo:#4cc9a0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{marginف:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",Tahoma,"Segoe UI",sans-serif;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+h1{font-size:1.5rem;font-weight:600;margin:0}
+.date{display:flex;align-items:center;gap:6px}
+.date span{min-width:150px;text-align:center;font-weight:400}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.prog{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.prog p{margin:0 0 8px;color:var(--mute);font-size:.9rem}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+form{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:12px}
+form input,form select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+form .title{grid-column:1/-1}
+form .add{grid-column:1/-1;background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600;padding:10px}
+.filters{display:flex;gap:6px;margin-bottom:14px}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul{list-style:none;margin:0;padding:0;position:relative}
+ul::before{content:"";position:absolute;inset-block:6px;inset-inline-start:58px;width:2px;background:var(--line)}
+li{display:grid;grid-template-columns:48px 1fr auto;gap:22px;align-items:start;margin-bottom:10px;position:relative}
+.time{font-size:.85rem;color:var(--mute);text-align:left;padding-top:12px;direction:ltr}
+li::before{content:"";position:absolute;inset-inline-start:53px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--pri);border:2px solid var(--bg)}
+.task{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--pri);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.task input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.task label{flex:1;cursor:pointer;word-break:break-word}
+.task.done label{text-decoration:line-through;color:var(--mute)}
+.del{border:none;background:none;color:var(--mute);padding:4px 8px;font-size:1.1rem}
+.del:hover{color:var(--hi)}
+.empty{text-align:center;color:var(--mute);padding:28px 0}
+@media (max-width:420px){form{grid-template-columns:1fr 1fr}.date span{min-width:110px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>مخطط يومي</h1>
+  <div class="date">
+    <button id="next" aria-label="اليوم السابق">›</button>
+    <span id="dlabel"></span>
+    <button id="prev" aria-label="اليوم التالي">‹</button>
+  </div>
+</header>
+
+<section class="prog" aria-live="polite">
+  <p id="ptext"></p>
+  <div class="bar"><i id="pbar"></i></div>
+</section>
+
+<form id="f">
+  <input class="title" id="title" placeholder="ما المهمة التي تريد إنجازها؟" required maxlength="120" aria-label="عنوان المهمة">
+  <input type="time" id="time" aria-label="الوقت">
+  <select id="pri" aria-label="الأولوية">
+    <option value="hi">أولوية عالية</option>
+    <option value="mid" selected>أولوية متوسطة</option>
+    <option value="lo">أولوية منخفضة</option>
+  </select>
+  <button class="add" type="submit">إضافة مهمة</button>
+</form>
+
+<div class="filters" role="group" aria-label="تصفية المهام">
+  <button data-f="all" aria-pressed="true">الكل</button>
+  <button data-f="active" aria-pressed="false">المتبقية</button>
+  <button data-f="done" aria-pressed="false">المنجزة</button>
+</div>
+
+<ul id="list"></ul>
+<p class="empty" id="empty" hidden>لا توجد مهام في هذا اليوم. أضف أول مهمة من النموذج أعلاه.</p>
+</main>
+
+<script>
+(function(){
+  var KEY="daily-planner-v1", tasks=[], filter="all", cur=new Date();
+  var PRI={hi:"var(--hi)",mid:"var(--mid)",lo:"var(--lo)"};
+  function load(){try{tasks=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){tasks=[]}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}}
+  function ds(d){var m=String(d.getMonth()+1).padStart(2,"0"),x=String(d.getDate()).padStart(2,"0");return d.getFullYear()+"-"+m+"-"+x}
+  function $(id){return document.getElementById(id)}
+
+  function render(){
+    var day=ds(cur), today=ds(new Date());
+    var label=cur.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"});
+    $("dlabel").textContent=(day===today?"اليوم، ":"")+label;
+
+    var all=tasks.filter(function(t){return t.date===day});
+    var done=all.filter(function(t){return t.done}).length;
+    var pct=all.length?Math.round(done/all.length*100):0;
+    $("ptext").textContent=all.length?("أنجزت "+done+" من "+all.length+" مهام ("+pct+"%)"):"لم تضف مهام لهذا اليوم بعد";
+    $("pbar").style.width=pct+"%";
+
+    var shown=all.filter(function(t){return filter==="all"||(filter==="done")===t.done});
+    shown.sort(function(a,b){return (a.time||"99:99").localeCompare(b.time||"99:99")});
+
+    var ul=$("list"); ul.textContent="";
+    shown.forEach(function(t){
+      var li=document.createElement("li"); li.style.setProperty("--pri",PRI[t.pri]);
+      var tm=document.createElement("div"); tm.className="time"; tm.textContent=t.time||"—";
+      var box=document.createElement("div"); box.className="task"+(t.done?" done":"");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=t.done; cb.id="c"+t.id;
+      cb.onchange=function(){t.done=cb.checked;save();render()};
+      var lb=document.createElement("label"); lb.htmlFor=cb.id; lb.textContent=t.title;
+      var del=document.createElement("button"); del.className="del"; del.textContent="×"; del.setAttribute("aria-label","حذف المهمة");
+      del.onclick=function(){tasks=tasks.filter(function(x){return x.id!==t.id});save();render()};
+      box.append(cb,lb,del);
+      li.append(tm,box,document.createElement("span"));
+      ul.appendChild(li);
+    });
+    $("empty").hidden=shown.length>0;
+    if(all.length&&!shown.length)$("empty").textContent="لا توجد مهام تطابق هذا الفلتر.";
+    else $("empty").textContent="لا توجد مهام في هذا اليوم. أضف أول مهمة من النموذج أعلاه.";
+  }
+
+  $("f").onsubmit=function(e){
+    e.preventDefault();
+    var title=$("title").value.trim(); if(!title)return;
+    tasks.push({id:Date.now()+Math.floor(Math.random()*1000),date:ds(cur),title:title,time:$("time").value,pri:$("pri").value,done:false});
+    save(); $("title").value=""; $("time").value=""; render(); $("title").focus();
+  };
+  $("prev").onclick=function(){cur.setDate(cur.getDate()+1);render()};
+  $("next").onclick=function(){cur.setDate(cur.getDate()-1);render()};
+  document.querySelectorAll(".filters button").forEach(function(b){
+    b.onclick=function(){
+      filter=b.dataset.f;
+      document.querySelectorAll(".filters button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
+      render();
+    };
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>
